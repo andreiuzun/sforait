@@ -7,87 +7,199 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Sforăit">
-<meta name="theme-color" content="#0b0f1a">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" id="icon" href="">
 <title>Monitor sforăit</title>
 <style>
+:root{--bg:#000;--s1:#0e1016;--s2:#171a23;--line:#222633;--txt:#eef0f6;--mut:#8b91a5;--acc:#7c8cff;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:#0b0f1a;color:#e6e9f2;font-family:-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-body{padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px)}
-h1{font-size:20px;margin:18px 0 4px}
-.sub{color:#8a93ab;font-size:13px;margin-bottom:14px}
-.card{background:#141a2b;border:1px solid #232b45;border-radius:14px;padding:14px;margin:12px 0}
-.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:8px 0}
-label{font-size:14px}
-.val{color:#8ab4ff;font-variant-numeric:tabular-nums;min-width:56px;text-align:right}
-input[type=range]{width:100%}
-input[type=text],select{width:100%;padding:10px;border-radius:10px;border:1px solid #2c365a;background:#0e1424;color:#e6e9f2;font-size:15px}
-button{width:100%;padding:16px;border-radius:14px;border:0;font-size:17px;font-weight:600;background:#3b6df0;color:#fff}
-button.sec{background:#222b47;font-size:14px;padding:11px}
-button.stop{background:#c2384a}
-button:active{opacity:.8}
-.pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;background:#222b47}
-.pill.ok{background:#14532d}.pill.warn{background:#7a5a10}.pill.bad{background:#7f1d1d}
-canvas{width:100%;height:110px;background:#0e1424;border-radius:10px;display:block}
-.small{font-size:12px;color:#8a93ab;line-height:1.5}
-summary{font-weight:600;font-size:15px}
-.night{padding:10px 0;border-top:1px solid #232b45}
-.bar{height:6px;background:#0e1424;border-radius:3px;margin:6px 0;overflow:hidden}
-.bar i{display:block;height:100%;background:#c2384a}
-.nl{margin-top:6px;-webkit-user-select:text;user-select:text}
-#dim{position:fixed;inset:0;background:#000;z-index:10;display:none;align-items:center;justify-content:center;flex-direction:column;color:#2a3350;font-size:15px;text-align:center}
-#dim b{color:#3a4672;font-size:28px;display:block;margin-bottom:6px}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+body{min-height:100dvh}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 96px)}
+.page{display:none}.page.on{display:block;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:4px 0 2px}
+.lead{color:var(--mut);font-size:14px;margin:0 0 18px;line-height:1.45}
+.top{display:flex;justify-content:space-between;align-items:baseline}
+.clock{color:var(--mut);font-size:15px;font-variant-numeric:tabular-nums}
+
+/* Monitor */
+.orb{--c1:#1a1d28;--c2:#0b0d12;--glow:rgba(0,0,0,0);width:236px;height:236px;border-radius:50%;margin:14px auto 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle at 50% 30%,var(--c1),var(--c2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 0 70px var(--glow);transition:box-shadow .4s}
+.orb[data-s=cal]{--c1:#3a2e12;--c2:#16110a;--glow:rgba(251,191,36,.16)}
+.orb[data-s=ok]{--c1:#0f3a2c;--c2:#06130e;--glow:rgba(52,211,153,.18)}
+.orb[data-s=noise]{--c1:#3a2e12;--c2:#16110a;--glow:rgba(251,191,36,.22)}
+.orb[data-s=snore]{--c1:#4a1717;--c2:#170707;--glow:rgba(248,113,113,.38);animation:pulse 1.3s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.035)}}
+@media (prefers-reduced-motion:reduce){.orb[data-s=snore]{animation:none}.page.on{animation:none}}
+.st{font-size:32px;font-weight:700;letter-spacing:-.02em}
+.sub{margin-top:6px;color:var(--mut);font-size:13px;padding:0 22px;line-height:1.4;font-variant-numeric:tabular-nums}
+.banner{display:flex;gap:10px;align-items:center;background:#2a2108;border:1px solid #4d3d10;color:#fcd679;border-radius:14px;padding:12px 14px;font-size:14px;margin:0 0 16px;line-height:1.35}
+.banner[hidden]{display:none}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px;margin:0 0 14px}
+.card h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:600;margin:0 0 10px}
+canvas{width:100%;height:96px;display:block;border-radius:10px;background:#07080c}
+.legend{display:flex;gap:14px;color:var(--mut);font-size:11px;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 10px;text-align:center}
+.tile b{display:block;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tile span{display:block;color:var(--mut);font-size:11px;margin-top:3px}
+.go{width:100%;height:66px;border-radius:22px;border:0;font-size:19px;font-weight:700;color:#fff;background:linear-gradient(180deg,#8a98ff,#5f70f0);margin:18px 0 0;box-shadow:0 8px 28px rgba(95,112,240,.28)}
+.go.stop{background:linear-gradient(180deg,#3a3f52,#262a39);box-shadow:none}
+.go:active{transform:scale(.985)}
+
+/* Istoric */
+.night{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px;margin:0 0 12px}
+.nh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.nd{font-size:16px;font-weight:600}
+.ns{color:var(--mut);font-size:13px;margin-top:2px}
+.np{font-size:28px;font-weight:700;letter-spacing:-.02em;text-align:right;line-height:1}
+.np small{display:block;font-size:11px;color:var(--mut);font-weight:500;letter-spacing:0;margin-top:4px}
+.bar{height:6px;background:#0a0b10;border-radius:3px;margin:12px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#f87171);border-radius:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{background:var(--s2);border-radius:999px;padding:5px 11px;font-size:12px;color:#c9cde0}
+.lg{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;max-height:260px;overflow:auto;-webkit-user-select:text;user-select:text}
+.lg div{display:flex;gap:10px;font-size:13px;padding:5px 0;line-height:1.35}
+.lg time{color:var(--mut);font-variant-numeric:tabular-nums;flex:none}
+.empty{text-align:center;color:var(--mut);padding:46px 20px;line-height:1.6;font-size:14px}
+.empty b{display:block;font-size:34px;margin-bottom:8px}
+.link{background:none;border:0;color:var(--bad);font-size:14px;width:100%;padding:14px}
+
+/* Setări */
+.grp{background:var(--s1);border:1px solid var(--line);border-radius:18px;margin:0 0 6px;overflow:hidden}
+.item{padding:14px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.il{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.il b{color:var(--acc);font-variant-numeric:tabular-nums;font-weight:600}
+.hint{color:var(--mut);font-size:12px;line-height:1.45;margin-top:8px}
+.cap{color:var(--mut);font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;margin:22px 6px 8px}
+input[type=range]{width:100%;margin:12px 0 0;accent-color:var(--acc);height:28px}
+.sw{-webkit-appearance:none;appearance:none;flex:none;width:51px;height:31px;border-radius:16px;background:#2b3040;position:relative;outline:0;transition:background .2s;margin:0}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.35);transition:transform .2s}
+.sw:checked{background:var(--ok)}.sw:checked::after{transform:translateX(20px)}
+select,input[type=text]{width:100%;padding:12px;border-radius:12px;border:1px solid #2c3244;background:#0a0b10;color:var(--txt);font-size:16px;margin-top:10px}
+.pill{display:inline-block;padding:5px 11px;border-radius:999px;font-size:13px;background:var(--s2);color:#c9cde0}
+.pill.ok{background:#0f3326;color:#6ee7b7}.pill.warn{background:#3a2e0f;color:#fcd679}.pill.bad{background:#3d1515;color:#fca5a5}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btn{height:46px;border-radius:14px;border:0;background:var(--s2);color:var(--txt);font-size:15px;font-weight:600}
+.btn.pri{background:var(--acc);color:#0b0d1a}
+.btn:active{opacity:.8}
+details.grp summary{padding:14px;font-size:15px;list-style:none;display:flex;justify-content:space-between;color:var(--mut)}
+details.grp summary::-webkit-details-marker{display:none}
+details.grp summary::after{content:'›';font-size:20px;line-height:1;transition:transform .2s}
+details.grp[open] summary::after{transform:rotate(90deg)}
+
+/* Bara de file */
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:0;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);background:rgba(8,9,13,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+#tabs button{flex:1;max-width:170px;background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:6px 0}
+#tabs button.on{color:var(--acc)}
+#tabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Ecran negru */
+#dim{position:fixed;inset:0;background:#000;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#262b3b}
+#dim .dc{font-size:54px;font-weight:200;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#dim .dt{font-size:15px;margin-top:6px}
+#dim small{display:block;margin-top:26px;font-size:12px;color:#1c2030}
 </style>
 </head>
 <body>
-<h1>🌙 Monitor sforăit</h1>
-<div class="sub">Pornește seara, pune telefonul la încărcat lângă pat. Ecranul rămâne aprins (negru).</div>
+<main>
 
-<div class="card">
-  <div class="row"><span id="state" class="pill">oprit</span><span id="clock" class="small"></span></div>
-  <canvas id="cv" width="640" height="220"></canvas>
-  <div class="small" id="live" style="margin-top:6px">–</div>
-</div>
+<section class="page on" id="p-mon">
+  <div class="top"><h1>Sforăit</h1><span class="clock" id="clock"></span></div>
+  <p class="lead">Pune telefonul la încărcat lângă pat și pornește monitorizarea.</p>
 
-<button id="go">▶ Pornește monitorizarea</button>
+  <div class="banner" id="banner" hidden>🔕 <span>Notificările nu sunt activate. Atinge aici ca să le activezi.</span></div>
 
-<div class="card">
-  <b>Notificări</b>
-  <div class="small" style="margin:6px 0">Instalează aplicația pe ecranul principal (Share → Add to Home Screen), deschide-o de acolo și apasă „Activează". Apoi, în Garmin Connect → Notificări aplicații, activează „Sforăit".</div>
-  <div class="row"><span id="notifState" class="pill">–</span></div>
-  <div class="row"><button class="sec" id="enNotif">Activează</button><button class="sec" id="testNotif">Test notificare</button></div>
-  <div class="row"><label>Doar monitorizare (fără alerte)</label><input type="checkbox" id="mute"></div>
-</div>
+  <div class="orb" id="orb" data-s="off">
+    <div class="st" id="stText">Oprit</div>
+    <div class="sub" id="live">apasă „Pornește" mai jos</div>
+  </div>
 
-<div class="card">
-  <b>Setări</b>
-  <div class="row"><label>Prag peste zgomotul camerei (mai mic = mai sensibil)</label><span class="val" id="thrV"></span></div>
-  <input type="range" id="thr" min="3" max="30" step="1">
-  <div class="row"><label>Notificări la fiecare alertă</label><span class="val" id="nnV"></span></div>
-  <input type="range" id="nn" min="1" max="10" step="1">
-  <div class="row"><label>Pauză între alerte</label><span class="val" id="gapV"></span></div>
-  <input type="range" id="gap" min="3" max="120" step="1">
-  <div class="row"><label>Microfon</label></div>
-  <select id="mic"><option value="">Implicit</option></select>
-</div>
+  <div class="card">
+    <h3>Ultimele 60 de secunde</h3>
+    <canvas id="cv" width="640" height="192"></canvas>
+    <div class="legend"><span><i style="background:#8ab4ff"></i>nivel</span><span><i style="background:#6b7186"></i>fundal</span><span><i style="background:#f87171"></i>zgomot</span></div>
+  </div>
 
-<div class="card">
-  <b>Istoric nopți</b>
-  <div class="small" style="margin:4px 0 6px">Noaptea durează de la 20:00 la 20:00. Atinge o noapte ca să vezi jurnalul ei.</div>
+  <div class="tiles">
+    <div class="tile"><b id="tRun">0 min</b><span>monitorizat</span></div>
+    <div class="tile"><b id="tSnore">0 min</b><span>sforăit</span></div>
+    <div class="tile"><b id="tAlert">0</b><span>alerte</span></div>
+  </div>
+
+  <button class="go" id="go">Pornește monitorizarea</button>
+</section>
+
+<section class="page" id="p-ist">
+  <h1>Istoric</h1>
+  <p class="lead">O noapte durează de la 20:00 la 20:00. Atinge o noapte ca să vezi jurnalul ei.</p>
   <div id="hist"></div>
-  <div class="row" style="margin-top:8px"><button class="sec" id="clearHist">Șterge istoricul</button></div>
-</div>
+  <button class="link" id="clearHist">Șterge tot istoricul</button>
+</section>
 
-<details class="card">
-  <summary>Avansat: rezervă prin ntfy</summary>
-  <div class="small" style="margin:6px 0">Doar dacă notificările din aplicație nu apar cu ecranul aprins: instalează aplicația ntfy, abonează-te la topicul de mai jos și activează „ntfy" în Garmin Connect.</div>
-  <div class="row"><label>Trimite și prin ntfy</label><input type="checkbox" id="useNtfy"></div>
-  <input type="text" id="topic" autocapitalize="off" autocorrect="off" spellcheck="false">
-  <div class="row"><button class="sec" id="testAlert">Test ntfy</button><button class="sec" id="newTopic">Topic nou</button></div>
-</details>
+<section class="page" id="p-set">
+  <h1>Setări</h1>
+  <p class="lead">Alerte, sensibilitate și microfon.</p>
 
-<div id="dim"><div><b>🌙</b><span id="dimTxt">monitorizare activă</span><br><small>atinge ecranul ca să vezi starea</small></div></div>
+  <div class="cap" style="margin-top:6px">Alerte</div>
+  <div class="grp">
+    <div class="item">
+      <div class="il"><span>Notificări în iPhone</span><span id="notifState" class="pill">–</span></div>
+      <div class="hint">Instalează aplicația pe ecranul principal (Share → Add to Home Screen) și deschide-o de acolo. Apoi, în Garmin Connect → Notificări aplicații, activează „Sforăit".</div>
+      <div class="btns"><button class="btn pri" id="enNotif">Activează</button><button class="btn" id="testNotif">Test</button></div>
+    </div>
+    <div class="item">
+      <div class="il"><span>Doar monitorizare<br><span class="hint" style="margin:0">Fără alerte, doar istoric</span></span><input type="checkbox" class="sw" id="mute"></div>
+    </div>
+  </div>
+
+  <div class="cap">Detecție</div>
+  <div class="grp">
+    <div class="item">
+      <div class="il"><span>Sensibilitate (prag)</span><b id="thrV"></b></div>
+      <input type="range" id="thr" min="3" max="30" step="1">
+      <div class="hint">Mai mic = prinde și sforăiturile slabe, dar dă mai multe alarme false.</div>
+    </div>
+    <div class="item">
+      <div class="il"><span>Notificări la fiecare alertă</span><b id="nnV"></b></div>
+      <input type="range" id="nn" min="1" max="10" step="1">
+    </div>
+    <div class="item">
+      <div class="il"><span>Pauză între alerte</span><b id="gapV"></b></div>
+      <input type="range" id="gap" min="3" max="120" step="1">
+    </div>
+  </div>
+
+  <div class="cap">Microfon</div>
+  <div class="grp"><div class="item">
+    <select id="mic" style="margin-top:0"><option value="">Implicit</option></select>
+    <div class="hint">iPhone folosește un singur microfon odată. Lista apare după prima pornire.</div>
+  </div></div>
+
+  <div class="cap">Avansat</div>
+  <details class="grp">
+    <summary>Rezervă prin ntfy</summary>
+    <div class="item">
+      <div class="hint" style="margin-top:0">Doar dacă notificările din aplicație nu apar cu ecranul aprins. Instalează aplicația ntfy, abonează-te la topicul de mai jos și activează „ntfy" în Garmin Connect.</div>
+      <div class="il" style="margin-top:12px"><span>Trimite și prin ntfy</span><input type="checkbox" class="sw" id="useNtfy"></div>
+      <input type="text" id="topic" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="btns"><button class="btn" id="testAlert">Test ntfy</button><button class="btn" id="newTopic">Topic nou</button></div>
+    </div>
+  </details>
+</section>
+
+</main>
+
+<nav id="tabs">
+  <button class="on" data-t="mon"><svg viewBox="0 0 24 24"><path d="M2 12h3l3-8 4 16 3-8h7"/></svg>Monitor</button>
+  <button data-t="ist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Istoric</button>
+  <button data-t="set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Setări</button>
+</nav>
+
+<div id="dim"><div class="dc" id="dimClock"></div><div class="dt" id="dimTxt">monitorizare activă</div><small>atinge ecranul ca să vezi starea</small></div>
 
 <script>
 // ===== Detector =====
@@ -150,7 +262,16 @@ function pad(n){return String(n).padStart(2,'0');}
 // Noaptea = de la 20:00 la 20:00 (ora locală); cheia e data zilei în care a început
 function today(){const d=new Date();if(d.getHours()<20)d.setDate(d.getDate()-1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function fmtT(t){return new Date(t).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
-function fmtDur(ms){const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min';}
+function fmtDur(ms){const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+' h '+pad(m%60)+' min':m+' min';}
+
+// ===== File =====
+function showTab(t){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.toggle('on',p.id==='p-'+t);});
+  document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t);});
+  if(t==='ist')renderHist();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){showTab(b.dataset.t);};});
 
 // ===== Setări =====
 const S={
@@ -168,11 +289,12 @@ function bindRange(id,fmt,onChange){
 bindRange('thr',function(v){return v+' dB';},function(){det.cfg.thr=S.thr;});
 bindRange('nn',function(v){return v;});
 bindRange('gap',function(v){return v+' s';});
-$('mute').checked=S.mute;$('mute').onchange=function(){S.mute=$('mute').checked;store.set('mute',S.mute);};
-$('useNtfy').checked=S.ntfy;$('useNtfy').onchange=function(){S.ntfy=$('useNtfy').checked;store.set('ntfy',S.ntfy);};
+$('mute').checked=S.mute;$('mute').onchange=function(){S.mute=$('mute').checked;store.set('mute',S.mute);renderNotif();};
+$('useNtfy').checked=S.ntfy;$('useNtfy').onchange=function(){S.ntfy=$('useNtfy').checked;store.set('ntfy',S.ntfy);renderNotif();};
 $('topic').value=S.topic;
 $('topic').onchange=function(){S.topic=$('topic').value.trim();store.set('topic',S.topic);};
 $('newTopic').onclick=function(){S.topic='sforait-'+rnd();store.set('topic',S.topic);$('topic').value=S.topic;log('Topic ntfy nou');};
+$('banner').onclick=function(){showTab('set');};
 
 // icon
 (function(){const c=document.createElement('canvas');c.width=c.height=180;const g=c.getContext('2d');g.fillStyle='#0b0f1a';g.fillRect(0,0,180,180);g.fillStyle='#3b6df0';g.beginPath();g.arc(90,90,62,0,7);g.fill();g.fillStyle='#fff';g.font='bold 64px -apple-system,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Zz',90,94);$('icon').href=c.toDataURL('image/png');})();
@@ -183,6 +305,11 @@ let stats=store.get('stats',null);
 if(!stats||typeof stats!=='object')stats=freshStats();
 function rollNight(){if(stats.date!==today())stats=freshStats();}
 rollNight();
+function renderStats(){
+  $('tRun').textContent=fmtDur(stats.runMs);
+  $('tSnore').textContent=fmtDur(stats.snoreMs);
+  $('tAlert').textContent=stats.alerts||0;
+}
 
 function log(m){
   try{
@@ -198,23 +325,26 @@ function renderHist(){
   if(stats.runMs>0)h[stats.date]=stats;
   const ks=Object.keys(h).sort().reverse();
   const el=$('hist');
-  if(!ks.length){el.innerHTML='<div class="small">Încă nu e nicio noapte salvată.</div>';return;}
+  if(!ks.length){el.innerHTML='<div class="empty"><b>🌙</b>Nicio noapte salvată încă.<br>Pornește monitorizarea seara și dimineața vezi rezultatul aici.</div>';return;}
   let nl={};try{nl=JSON.parse(localStorage.getItem('nlog')||'{}');}catch(e){}
   el.innerHTML=ks.map(function(d){
     const x=h[d];const pct=x.runMs?Math.round(100*x.snoreMs/x.runMs):0;
-    const dt=new Date(d+'T12:00:00').toLocaleDateString('ro-RO',{weekday:'short',day:'numeric',month:'short'});
-    let html='<div class="night" data-d="'+d+'"><div class="row"><b>Noaptea '+dt+'</b><span class="small">'+fmtDur(x.runMs)+' monitorizat</span></div>'
+    const dt=new Date(d+'T12:00:00').toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long'});
+    let html='<div class="night" data-d="'+d+'"><div class="nh"><div><div class="nd">Noaptea de '+dt+'</div><div class="ns">'+fmtDur(x.runMs)+' monitorizat</div></div><div class="np">'+pct+'%<small>sforăit</small></div></div>'
       +'<div class="bar"><i style="width:'+Math.min(100,pct)+'%"></i></div>'
-      +'<div class="small">Sforăit '+fmtDur(x.snoreMs)+' ('+pct+'%) · '+(x.snores||0)+' sforăituri · '+(x.alerts||0)+' alerte</div>';
-    if(openNight===d){html+='<div class="small nl">'+((nl[d]||[]).slice().reverse().map(function(e){return fmtT(e[0])+' · '+e[1];}).join('<br>')||'fără jurnal')+'</div>';}
+      +'<div class="chips"><span>'+fmtDur(x.snoreMs)+' sforăit</span><span>'+(x.snores||0)+' sforăituri</span><span>'+(x.alerts||0)+' alerte</span></div>';
+    if(openNight===d){
+      const rows=(nl[d]||[]).slice().reverse().map(function(e){return '<div><time>'+fmtT(e[0])+'</time><span>'+e[1]+'</span></div>';}).join('');
+      html+='<div class="lg">'+(rows||'<div>Fără jurnal pentru această noapte.</div>')+'</div>';
+    }
     return html+'</div>';
   }).join('');
 }
-$('hist').onclick=function(e){const n=e.target.closest('.night');if(!n)return;openNight=openNight===n.dataset.d?null:n.dataset.d;renderHist();};
+$('hist').onclick=function(e){const n=e.target.closest('.night');if(!n||e.target.closest('.lg'))return;openNight=openNight===n.dataset.d?null:n.dataset.d;renderHist();};
 $('clearHist').onclick=function(){
   if(!confirm('Ștergi tot istoricul nopților?'))return;
   try{localStorage.removeItem('hist2');localStorage.removeItem('nlog');}catch(e){}
-  stats=freshStats();store.set('stats',stats);renderHist();
+  stats=freshStats();store.set('stats',stats);renderHist();renderStats();
 };
 
 // ===== Alerte =====
@@ -223,8 +353,9 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(
 function notifPerm(){return ('Notification' in window)?Notification.permission:'unsupported';}
 function renderNotif(){
   const p=notifPerm(),st=$('notifState');
-  st.textContent={granted:'notificări permise',denied:'blocate (Setări iPhone)',default:'neactivate',unsupported:'indisponibile – instalează pe ecranul principal'}[p];
+  st.textContent={granted:'permise',denied:'blocate în iOS',default:'neactivate',unsupported:'indisponibile'}[p];
   st.className='pill '+(p==='granted'?'ok':p==='default'?'warn':'bad');
+  $('banner').hidden=S.mute||p==='granted'||S.ntfy;
 }
 async function localNotify(msg,n){
   if(notifPerm()!=='granted')return false;
@@ -266,7 +397,7 @@ $('testAlert').onclick=function(){sendNtfy('Test ntfy – dacă vezi asta pe cea
 renderNotif();
 
 // ===== Audio =====
-let ctx,stream,analyser,timer,wake,running=false,lastTick=0,lastSave=0;
+let ctx,stream,analyser,timer,wake,running=false,lastTick=0,lastSave=0,lastUi=0;
 const hist=[];const HN=300;
 async function listMics(){
   try{
@@ -315,6 +446,7 @@ async function startAudio(){
     if(o.event==='end')log('✔️ Sforăit oprit');
     hist.push([lowDb,o.floor,o.loud]);if(hist.length>HN)hist.shift();
     paint(o,lowDb);
+    if(now-lastUi>1000){lastUi=now;renderStats();}
     if(now-lastSave>10000){lastSave=now;store.set('stats',stats);}
   },100);
 }
@@ -331,21 +463,23 @@ document.addEventListener('visibilitychange',function(){
   if(running&&document.visibilityState==='visible'){lockScreen();if(ctx&&ctx.state!=='running')ctx.resume().catch(function(){});}
 });
 
+function setOrb(s,text,sub){
+  $('orb').dataset.s=s;$('stText').textContent=text;$('live').textContent=sub;
+  $('dimTxt').textContent=text+(S.mute&&s!=='off'?' · fără alerte':'');
+}
 function paint(o,lowDb){
-  const st=$('state');
-  if(o.calibrating){st.className='pill warn';st.textContent='calibrare (15 s) – liniște';}
-  else if(o.snoring){st.className='pill bad';st.textContent='SFORĂI';}
-  else if(o.loud){st.className='pill warn';st.textContent='zgomot';}
-  else{st.className='pill ok';st.textContent='ascult'+(S.mute?' (fără alerte)':'');}
-  $('dimTxt').textContent=st.textContent;
-  $('live').textContent='nivel '+lowDb.toFixed(0)+' dB · fundal '+(o.floor==null?'–':o.floor.toFixed(0))+' dB · diferență '+(o.diff?o.diff.toFixed(0):0)+' dB';
+  const lvl='nivel '+lowDb.toFixed(0)+' dB · fundal '+(o.floor==null?'–':o.floor.toFixed(0))+' dB';
+  if(o.calibrating)setOrb('cal','Calibrare','stai liniștit câteva secunde · '+lvl);
+  else if(o.snoring)setOrb('snore','Sforăi','+'+o.diff.toFixed(0)+' dB peste fundal · '+lvl);
+  else if(o.loud)setOrb('noise','Zgomot','+'+o.diff.toFixed(0)+' dB peste fundal');
+  else setOrb('ok','Ascult',(S.mute?'fără alerte · ':'')+lvl);
   const c=$('cv'),g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);
   const mn=-100,mx=-20,y=function(v){return h-(Math.max(mn,Math.min(mx,v))-mn)/(mx-mn)*h;};
-  g.strokeStyle='#2a3350';g.beginPath();for(let i=0;i<5;i++){g.moveTo(0,i*h/4);g.lineTo(w,i*h/4);}g.stroke();
+  g.strokeStyle='#1c2030';g.lineWidth=1;g.beginPath();for(let i=1;i<4;i++){g.moveTo(0,i*h/4);g.lineTo(w,i*h/4);}g.stroke();
   g.lineWidth=2;
-  g.strokeStyle='#8a93ab';g.beginPath();hist.forEach(function(p,i){if(p[1]==null)return;const x=i/HN*w;i?g.lineTo(x,y(p[1])):g.moveTo(x,y(p[1]));});g.stroke();
+  g.strokeStyle='#6b7186';g.beginPath();hist.forEach(function(p,i){if(p[1]==null)return;const x=i/HN*w;i?g.lineTo(x,y(p[1])):g.moveTo(x,y(p[1]));});g.stroke();
   g.strokeStyle='#8ab4ff';g.beginPath();hist.forEach(function(p,i){const x=i/HN*w;i?g.lineTo(x,y(p[0])):g.moveTo(x,y(p[0]));});g.stroke();
-  g.fillStyle='#ef4444';hist.forEach(function(p,i){if(p[2])g.fillRect(i/HN*w,0,2,6);});
+  g.fillStyle='#f87171';hist.forEach(function(p,i){if(p[2])g.fillRect(i/HN*w,0,2,7);});
 }
 
 // ===== Pornire / oprire =====
@@ -359,8 +493,9 @@ $('go').onclick=async function(){
       det.reset();hist.length=0;rollNight();
       await startAudio();running=true;
       await lockScreen();
-      $('go').textContent='■ Oprește';$('go').classList.add('stop');
+      $('go').textContent='Oprește monitorizarea';$('go').classList.add('stop');
       log('▶ Pornit');
+      showTab('mon');
       $('dim').style.display='flex';
     }catch(e){
       log('❌ '+e.name+': '+e.message);
@@ -369,16 +504,19 @@ $('go').onclick=async function(){
   }else{
     running=false;await stopAudio();
     try{if(wake)wake.release();}catch(e){}
-    store.set('stats',stats);renderHist();
-    $('go').textContent='▶ Pornește monitorizarea';$('go').classList.remove('stop');
-    $('state').className='pill';$('state').textContent='oprit';
+    store.set('stats',stats);renderStats();renderHist();
+    $('go').textContent='Pornește monitorizarea';$('go').classList.remove('stop');
+    setOrb('off','Oprit','apasă „Pornește" mai jos');
     log('■ Oprit');$('dim').style.display='none';
   }
 };
 
-function tickClock(){$('clock').textContent=new Date().toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});}
-tickClock();renderHist();
-setInterval(function(){tickClock();if((Date.now()/5000|0)%6===0)renderHist();},5000);
+function tickClock(){
+  const t=new Date().toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});
+  $('clock').textContent=t;$('dimClock').textContent=t;
+}
+tickClock();renderStats();renderHist();
+setInterval(function(){tickClock();if((Date.now()/5000|0)%6===0&&$('p-ist').classList.contains('on'))renderHist();},5000);
 if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){log('⚠️ Microfonul cere HTTPS. Deschide aplicația de pe un link https://');}
 </script>
 </body>
