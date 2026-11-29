@@ -64,6 +64,7 @@ canvas{width:100%;height:110px;background:#0e1424;border-radius:10px;display:blo
 <div class="card">
   <b>Notificare în iPhone → ceas</b>
   <div class="small" style="margin:6px 0">Instalează aplicația pe ecranul principal (Share → Add to Home Screen) și deschide-o de acolo. Apasă „Activează", permite notificările, apoi în Garmin Connect → Notificări aplicații activează „Sforăit".</div>
+  <div class="row"><label>Doar monitorizare (fără alerte)</label><input type="checkbox" id="mute"></div>
   <div class="row"><span id="notifState" class="pill">–</span></div>
   <div class="row"><button class="sec" id="enNotif">Activează notificările</button><button class="sec" id="testNotif">Test notificare</button></div>
   <div class="row"><label>Trimite și prin ntfy (rezervă)</label><input type="checkbox" id="useNtfy"></div>
@@ -152,7 +153,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON
 const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(10))).map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 if(!store.get('v2',false)){try{localStorage.removeItem('thr');localStorage.removeItem('minB');}catch(e){}store.set('v2',true);}
 if(!store.get('v3',false)){try{localStorage.removeItem('thr');}catch(e){}store.set('v3',true);}
-const S={topic:store.get('topic',null)||('sforait-'+rnd()),thr:store.get('thr',6),minB:store.get('minB',2),cd:store.get('cd',5),mic:store.get('mic',''),ntfy:store.get('ntfy',false),nn:store.get('nn',10),every:store.get('every',true),gap:store.get('gap',10)};
+const S={topic:store.get('topic',null)||('sforait-'+rnd()),thr:store.get('thr',6),minB:store.get('minB',2),cd:store.get('cd',5),mic:store.get('mic',''),ntfy:store.get('ntfy',false),nn:store.get('nn',10),every:store.get('every',true),gap:store.get('gap',10),mute:store.get('mute',false)};
 store.set('topic',S.topic);
 
 // icon
@@ -217,6 +218,7 @@ async function localNotify(msg){
 }
 let alerting=false;
 async function sendAlert(msg,force){
+  if(S.mute&&!force)return false;
   if(!force){if(alerting)return false;alerting=true;}
   const now=Date.now();
   const ok=await localNotify(msg);
@@ -242,6 +244,7 @@ $('enNotif').onclick=async()=>{
   const p=await Notification.requestPermission();renderNotif();log('Notificări: '+p);
 };
 $('testNotif').onclick=()=>sendAlert('Test – dacă vezi asta pe ceas, merge.',true);
+$('mute').checked=S.mute;$('mute').onchange=function(){S.mute=$('mute').checked;store.set('mute',S.mute);};
 $('useNtfy').checked=S.ntfy;$('useNtfy').onchange=()=>{S.ntfy=$('useNtfy').checked;store.set('ntfy',S.ntfy);};
 renderNotif();
 
@@ -302,7 +305,7 @@ function paint(o,lowDb){
   if(o.calibrating){st.className='pill warn';st.textContent='calibrare (15 s) – liniște';}
   else if(o.snoring){st.className='pill bad';st.textContent='SFORĂI';}
   else if(o.loud){st.className='pill warn';st.textContent='zgomot';}
-  else{st.className='pill ok';st.textContent='ascult';}
+  else{st.className='pill ok';st.textContent='ascult'+(S.mute?' (fără alerte)':'');}
   $('dimTxt').textContent=$('state').textContent;
   $('live').textContent=`nivel ${lowDb.toFixed(0)} dB · fundal ${o.floor==null?'–':o.floor.toFixed(0)} dB · diferență ${o.diff?o.diff.toFixed(0):0} dB`;
   const c=$('cv'),g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);
