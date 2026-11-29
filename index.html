@@ -32,6 +32,7 @@ button:active{opacity:.8}
 canvas{width:100%;height:110px;background:#0e1424;border-radius:10px;display:block}
 #log{font-size:12px;color:#aab3cc;max-height:180px;overflow:auto;line-height:1.5;-webkit-user-select:text;user-select:text}
 .small{font-size:12px;color:#8a93ab;line-height:1.5}
+.night{padding:10px 0;border-top:1px solid #232b45}.bar{height:6px;background:#0e1424;border-radius:3px;margin:6px 0;overflow:hidden}.bar i{display:block;height:100%;background:#c2384a}.nl{margin-top:6px;-webkit-user-select:text;user-select:text}
 #dim{position:fixed;inset:0;background:#000;z-index:10;display:none;align-items:center;justify-content:center;flex-direction:column;color:#2a3350;font-size:15px;text-align:center}
 #dim b{color:#3a4672;font-size:28px;display:block;margin-bottom:6px}
 </style>
@@ -51,6 +52,13 @@ canvas{width:100%;height:110px;background:#0e1424;border-radius:10px;display:blo
 <div class="card">
   <div class="row"><b>Rezumat noapte</b><span class="small" id="sumDate"></span></div>
   <div class="small" id="sum">–</div>
+</div>
+
+<div class="card">
+  <b>Istoric nopți</b>
+  <div class="small" style="margin:4px 0 6px">Atinge o noapte ca să vezi jurnalul ei.</div>
+  <div id="hist"></div>
+  <div class="row" style="margin-top:8px"><button class="sec" id="clearHist">Șterge istoricul</button></div>
 </div>
 
 <div class="card">
@@ -140,7 +148,7 @@ class SnoreDetector{
 
 // ===== App =====
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));if(k==='stats'&&v&&v.date&&v.runMs>0){const h=JSON.parse(localStorage.getItem('hist2')||'{}');h[v.date]=v;const ks=Object.keys(h).sort();while(ks.length>60)delete h[ks.shift()];localStorage.setItem('hist2',JSON.stringify(h));}}catch(e){}}};
 const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(10))).map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 if(!store.get('v2',false)){try{localStorage.removeItem('thr');localStorage.removeItem('minB');}catch(e){}store.set('v2',true);}
 if(!store.get('v3',false)){try{localStorage.removeItem('thr');}catch(e){}store.set('v3',true);}
@@ -159,7 +167,9 @@ $('newTopic').onclick=()=>{S.topic='sforait-'+rnd();store.set('topic',S.topic);$
 // log + stats
 let logs=store.get('log',[]);
 function fmtT(d){return new Date(d).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
-function log(m){logs.push([Date.now(),m]);if(logs.length>300)logs.shift();store.set('log',logs);renderLog();}
+function log(m){logs.push([Date.now(),m]);if(logs.length>300)logs.shift();store.set('log',logs);
+  try{const nl=JSON.parse(localStorage.getItem('nlog')||'{}');const d=today();(nl[d]=nl[d]||[]).push([Date.now(),m]);if(nl[d].length>150)nl[d].shift();const ks=Object.keys(nl).sort();while(ks.length>30)delete nl[ks.shift()];localStorage.setItem('nlog',JSON.stringify(nl));}catch(e){}
+  renderLog();}
 function renderLog(){$('log').innerHTML=logs.slice().reverse().map(([t,m])=>`${fmtT(t)} · ${m}`).join('<br>')||'–';}
 $('clearLog').onclick=()=>{logs=[];store.set('log',logs);renderLog();};
 let stats=store.get('stats',{date:'',snoreMs:0,episodes:0,alerts:0,runMs:0});
@@ -171,6 +181,28 @@ function renderSum(){
   $('sum').innerHTML=`Monitorizat: ${m(stats.runMs)} min<br>Sforăit: ${m(stats.snoreMs)} min`+(stats.runMs?` (${(100*stats.snoreMs/stats.runMs).toFixed(0)}%)`:'')+`<br>Episoade: ${stats.episodes} · Alerte trimise: ${stats.alerts}`;
 }
 renderLog();renderSum();
+function fmtDur(ms){const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min';}
+let openNight=null;
+function renderHist(){
+  let h={};try{h=JSON.parse(localStorage.getItem('hist2')||'{}');}catch(e){}
+  if(stats.date&&stats.runMs>0)h[stats.date]=stats;
+  const ks=Object.keys(h).sort().reverse();
+  const el=$('hist');
+  if(!ks.length){el.innerHTML='<div class="small">Încă nu e nicio noapte salvată.</div>';return;}
+  let nl={};try{nl=JSON.parse(localStorage.getItem('nlog')||'{}');}catch(e){}
+  el.innerHTML=ks.map(function(d){
+    const x=h[d];const pct=x.runMs?Math.round(100*x.snoreMs/x.runMs):0;
+    const dt=new Date(d+'T12:00:00').toLocaleDateString('ro-RO',{weekday:'short',day:'numeric',month:'short'});
+    let html='<div class="night" data-d="'+d+'"><div class="row"><b>Noaptea '+dt+'</b><span class="small">'+fmtDur(x.runMs)+' monitorizat</span></div>'
+      +'<div class="bar"><i style="width:'+Math.min(100,pct)+'%"></i></div>'
+      +'<div class="small">Sforăit '+fmtDur(x.snoreMs)+' ('+pct+'%) · '+(x.snores||0)+' sforăituri · '+(x.alerts||0)+' alerte</div>';
+    if(openNight===d){html+='<div class="small nl">'+((nl[d]||[]).slice().reverse().map(function(e){return fmtT(e[0])+' · '+e[1];}).join('<br>')||'fără jurnal')+'</div>';}
+    return html+'</div>';
+  }).join('');
+}
+$('hist').onclick=function(e){const n=e.target.closest('.night');if(!n)return;openNight=openNight===n.dataset.d?null:n.dataset.d;renderHist();};
+$('clearHist').onclick=function(){if(confirm('Ștergi tot istoricul nopților?')){try{localStorage.removeItem('hist2');localStorage.removeItem('nlog');}catch(e){}stats={date:today(),snoreMs:0,episodes:0,alerts:0,runMs:0};store.set('stats',stats);renderSum();renderHist();}};
+renderHist();
 
 // alert
 let lastAlert=0;
@@ -247,7 +279,7 @@ async function startAudio(){
     const lowDb=10*Math.log10(L+1e-12),ratio=L/(L+H+1e-12);
     const now=Date.now();const dt=now-lastTick;lastTick=now;
     const o=det.push(now,lowDb,ratio);
-    stats.runMs+=dt;if(o.snoring)stats.snoreMs+=dt;
+    stats.runMs+=dt;if(o.snoring)stats.snoreMs+=dt;if(o.burst)stats.snores=(stats.snores||0)+1;
     hist.push([lowDb,o.floor,o.loud]);if(hist.length>HN)hist.shift();
     if(o.event==='start'){stats.episodes++;log('😴 Sforăit detectat');if(!S.every&&now-lastAlert>S.cd*60000)sendAlert('Ai început să sforăi. Schimbă poziția.');}
     if(o.event==='end'){log('✔️ Sforăit oprit');}
@@ -303,7 +335,7 @@ $('go').onclick=async()=>{
     $('state').className='pill';$('state').textContent='oprit';log('■ Oprit');$('dim').style.display='none';
   }
 };
-setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});if(!running)renderSum();else renderSum();},5000);
+setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});renderSum();if((Date.now()/5000|0)%6===0)renderHist();},5000);
 $('clock').textContent=new Date().toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});
 if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){log('⚠️ Microfonul cere HTTPS. Deschide aplicația de pe un link https://');}
 </script>
