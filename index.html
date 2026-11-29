@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Sforăit">
 <meta name="theme-color" content="#0b0f1a">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" id="icon" href="">
 <title>Monitor sforăit</title>
 <style>
@@ -53,7 +54,15 @@ canvas{width:100%;height:110px;background:#0e1424;border-radius:10px;display:blo
 </div>
 
 <div class="card">
-  <b>Alertă pe Garmin (via ntfy)</b>
+  <b>Notificare în iPhone → ceas</b>
+  <div class="small" style="margin:6px 0">Instalează aplicația pe ecranul principal (Share → Add to Home Screen) și deschide-o de acolo. Apasă „Activează", permite notificările, apoi în Garmin Connect → Notificări aplicații activează „Sforăit".</div>
+  <div class="row"><span id="notifState" class="pill">–</span></div>
+  <div class="row"><button class="sec" id="enNotif">Activează notificările</button><button class="sec" id="testNotif">Test notificare</button></div>
+  <div class="row"><label>Trimite și prin ntfy (rezervă)</label><input type="checkbox" id="useNtfy"></div>
+</div>
+
+<div class="card">
+  <b>Rezervă: alertă prin ntfy</b>
   <div class="small" style="margin:6px 0">1) Instalează aplicația gratuită <b>ntfy</b> din App Store și abonează-te la topicul de mai jos. 2) În Garmin Connect → dispozitivul tău → Notificări → Notificări aplicații → activează <b>ntfy</b>. 3) Apasă „Trimite test".</div>
   <input type="text" id="topic" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="row"><button class="sec" id="testAlert">Trimite test</button><button class="sec" id="newTopic">Topic nou</button></div>
@@ -127,7 +136,7 @@ class SnoreDetector{
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(10))).map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
-const S={topic:store.get('topic',null)||('sforait-'+rnd()),thr:store.get('thr',12),minB:store.get('minB',4),cd:store.get('cd',5),mic:store.get('mic','')};
+const S={topic:store.get('topic',null)||('sforait-'+rnd()),thr:store.get('thr',12),minB:store.get('minB',4),cd:store.get('cd',5),mic:store.get('mic',''),ntfy:store.get('ntfy',false)};
 store.set('topic',S.topic);
 
 // icon
@@ -157,7 +166,25 @@ renderLog();renderSum();
 
 // alert
 let lastAlert=0;
+let swReg=null;
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;}).catch(e=>log('SW: '+e.message));}
+function notifPerm(){return ('Notification' in window)?Notification.permission:'unsupported';}
+function renderNotif(){const p=notifPerm();const st=$('notifState');st.textContent={granted:'notificări permise',denied:'blocate (Setări iPhone)',default:'neactivate',unsupported:'indisponibile – instalează pe ecranul principal'}[p];st.className='pill '+(p==='granted'?'ok':p==='default'?'warn':'bad');}
+async function localNotify(msg){
+  if(notifPerm()!=='granted')return false;
+  try{const reg=swReg||await navigator.serviceWorker.ready;await reg.showNotification('Sforăit detectat',{body:msg,tag:'snore-'+Date.now(),renotify:true});return true;}
+  catch(e){log('Notificare eșuată: '+e.message);return false;}
+}
 async function sendAlert(msg,force){
+  const now=Date.now();
+  const ok=await localNotify(msg);
+  let ok2=false;
+  if(S.ntfy||!ok)ok2=await sendNtfy(msg,true);
+  if(ok||ok2){lastAlert=now;if(!force){stats.alerts++;store.set('stats',stats);renderSum();}}
+  if(ok)log('📳 Notificare: '+msg);
+  return ok||ok2;
+}
+async function sendNtfy(msg,force){
   const now=Date.now();
   try{
     const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.topic,title:'Sforăit detectat',message:msg,priority:4,tags:['zzz']})});
@@ -166,7 +193,14 @@ async function sendAlert(msg,force){
     log('📳 Alertă trimisă: '+msg);return true;
   }catch(e){log('⚠️ Alertă eșuată: '+e.message+' (verifică Wi‑Fi)');return false;}
 }
-$('testAlert').onclick=()=>sendAlert('Test – dacă vezi asta pe ceas, merge.',true);
+$('testAlert').onclick=()=>sendNtfy('Test ntfy – dacă vezi asta pe ceas, merge.',true);
+$('enNotif').onclick=async()=>{
+  if(!('Notification' in window)){alert('Instalează întâi aplicația pe ecranul principal (Share → Add to Home Screen) și deschide-o de acolo.');return;}
+  const p=await Notification.requestPermission();renderNotif();log('Notificări: '+p);
+};
+$('testNotif').onclick=()=>sendAlert('Test – dacă vezi asta pe ceas, merge.',true);
+$('useNtfy').checked=S.ntfy;$('useNtfy').onchange=()=>{S.ntfy=$('useNtfy').checked;store.set('ntfy',S.ntfy);};
+renderNotif();
 
 // audio
 let ctx,stream,analyser,src,timer,wake,running=false,t0=0,lastTick=0;
