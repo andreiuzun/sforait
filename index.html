@@ -73,6 +73,15 @@ canvas{width:100%;height:96px;display:block;border-radius:10px;background:#07080
 .ep b{font-variant-numeric:tabular-nums;font-weight:600}.ep em{font-style:normal;color:var(--bad);font-weight:600}
 .ep small{grid-column:1/3;color:var(--mut);font-size:12px;margin-top:2px}
 .lgbtn{width:100%;margin-top:10px;background:var(--s2);border:0;color:var(--mut);border-radius:10px;padding:9px;font-size:13px}
+.rd{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.rd:first-of-type{border-top:0}
+.rd i{font-style:normal;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none;background:#0f3326;color:#6ee7b7}
+.rd.warn i{background:#3a2e0f;color:#fcd679}.rd.warn{color:#fcd679}.rd.info i{background:var(--s2);color:var(--mut)}
+.how{margin-top:10px}.how summary{color:var(--acc);font-size:13px;list-style:none}.how summary::-webkit-details-marker{display:none}
+.trend{display:flex;align-items:flex-end;gap:3px;height:70px;margin:8px 0 4px}.trend i{flex:1;border-radius:2px;background:linear-gradient(180deg,#f87171,#f59e0b)}
+.trl{display:flex;gap:3px;font-size:9px;color:var(--mut)}.trl span{flex:1;text-align:center}
+.note{width:100%;margin-top:12px;padding:10px;border-radius:10px;border:1px solid #2c3244;background:#0a0b10;color:var(--txt);font-size:16px;-webkit-user-select:text;user-select:text}
+.notep{margin-top:10px;color:#c9cde0;font-size:13px}
+#dim .di{margin-top:10px;font-size:13px;color:#2e3550}
 .empty{text-align:center;color:var(--mut);padding:46px 20px;line-height:1.6;font-size:14px}
 .empty b{display:block;font-size:34px;margin-bottom:8px}
 .link{background:none;border:0;color:var(--bad);font-size:14px;width:100%;padding:14px}
@@ -119,9 +128,9 @@ details.grp[open] summary::after{transform:rotate(90deg)}
 
 <section class="page on" id="p-mon">
   <div class="top"><h1>Sforăit</h1><span class="clock" id="clock"></span></div>
-  <p class="lead">Pune telefonul la încărcat lângă pat și pornește monitorizarea.</p>
+  <p class="lead" id="lead">Pune telefonul la încărcat lângă pat și pornește monitorizarea.</p>
 
-  <div class="banner" id="banner" hidden>🔕 <span>Notificările nu sunt activate. Atinge aici ca să le activezi.</span></div>
+  <div class="banner" id="banner" hidden>🔕 <span>Notificările nu sunt activate, alertele nu vor ajunge pe ceas. Atinge aici ca să le activezi.</span></div>
 
   <div class="orb" id="orb" data-s="off">
     <div class="st" id="stText">Pornește</div>
@@ -129,13 +138,7 @@ details.grp[open] summary::after{transform:rotate(90deg)}
   </div>
   <div class="hintgo" id="hintGo">Atinge cercul ca să pornești monitorizarea</div>
 
-  <div class="card"><div class="il"><span>Ține ecranul aprins<br><span class="hint" style="margin:0">Dacă îl oprești, ecranul se poate stinge, iar iPhone oprește microfonul</span></span><input type="checkbox" class="sw" id="awake"></div></div>
-
-  <div class="card">
-    <h3>Ultimele 60 de secunde</h3>
-    <canvas id="cv" width="640" height="192"></canvas>
-    <div class="legend"><span><i style="background:#8ab4ff"></i>nivel</span><span><i style="background:#6b7186"></i>fundal</span><span><i style="background:#f87171"></i>zgomot</span></div>
-  </div>
+  <div class="card" id="ready"><h3>Gata de culcare?</h3><div id="readyList"></div></div>
 
   <div class="tiles">
     <div class="tile"><b id="tRun">0 min</b><span>monitorizat</span></div>
@@ -143,6 +146,13 @@ details.grp[open] summary::after{transform:rotate(90deg)}
     <div class="tile"><b id="tAlert">0</b><span>alerte</span></div>
   </div>
 
+  <div class="card" id="chartCard" style="margin-top:14px;display:none">
+    <h3>Ultimele 60 de secunde</h3>
+    <canvas id="cv" width="640" height="192"></canvas>
+    <div class="legend"><span><i style="background:#8ab4ff"></i>nivel</span><span><i style="background:#6b7186"></i>fundal</span><span><i style="background:#f87171"></i>zgomot</span></div>
+  </div>
+
+  <div class="card" style="margin-top:14px"><div class="il"><span>Ține ecranul aprins<br><span class="hint" style="margin:0">Dacă îl oprești, ecranul se poate stinge, iar iPhone oprește microfonul</span></span><input type="checkbox" class="sw" id="awake"></div></div>
 </section>
 
 <section class="page" id="p-ist">
@@ -160,11 +170,19 @@ details.grp[open] summary::after{transform:rotate(90deg)}
   <div class="grp">
     <div class="item">
       <div class="il"><span>Notificări în iPhone</span><span id="notifState" class="pill">–</span></div>
-      <div class="hint">Instalează aplicația pe ecranul principal (Share → Add to Home Screen) și deschide-o de acolo. Apoi, în Garmin Connect → Notificări aplicații, activează „Sforăit".</div>
-      <div class="btns"><button class="btn pri" id="enNotif">Activează</button><button class="btn" id="testNotif">Test</button></div>
+      <div class="btns" id="btnRow"><button class="btn pri" id="enNotif">Activează</button><button class="btn" id="testNotif">Test</button></div>
+      <details class="how"><summary>Cum primesc alerte pe ceas? ›</summary><div class="hint">Instalează aplicația pe ecranul principal (Share → Add to Home Screen) și deschide-o de acolo. Apoi, în Garmin Connect → Notificări aplicații, activează „Sforăit".</div></details>
     </div>
     <div class="item">
       <div class="il"><span>Doar monitorizare<br><span class="hint" style="margin:0">Fără alerte, doar istoric</span></span><input type="checkbox" class="sw" id="mute"></div>
+    </div>
+    <div class="item">
+      <div class="il"><span>Fără alerte la început</span><b id="delayV"></b></div>
+      <input type="range" id="delay" min="0" max="90" step="5">
+      <div class="hint">Ascult și înregistrez, dar nu te trezesc cât adormi.</div>
+    </div>
+    <div class="item">
+      <div class="il"><span>Escaladare<br><span class="hint" style="margin:0">Alertele cresc cât timp sforăi în continuare</span></span><input type="checkbox" class="sw" id="esc"></div>
     </div>
   </div>
 
@@ -176,12 +194,14 @@ details.grp[open] summary::after{transform:rotate(90deg)}
       <div class="hint">Mai mic = prinde și sforăiturile slabe, dar dă mai multe alarme false.</div>
     </div>
     <div class="item">
-      <div class="il"><span>Notificări la fiecare alertă</span><b id="nnV"></b></div>
+      <div class="il"><span>Notificări la o alertă</span><b id="nnV"></b></div>
       <input type="range" id="nn" min="1" max="10" step="1">
+      <div class="hint">Cu escaladare, crește de la 1 până la această valoare.</div>
     </div>
     <div class="item">
       <div class="il"><span>Pauză între alerte</span><b id="gapV"></b></div>
       <input type="range" id="gap" min="3" max="120" step="1">
+      <div class="hint">Cât așteaptă aplicația între două alerte, ca să nu te trezească prea des.</div>
     </div>
   </div>
 
@@ -201,7 +221,7 @@ details.grp[open] summary::after{transform:rotate(90deg)}
   <button data-t="set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Setări</button>
 </nav>
 
-<div id="dim"><div class="dc" id="dimClock"></div><div class="dt" id="dimTxt">monitorizare activă</div><small>atinge ecranul ca să vezi starea</small></div>
+<div id="dim"><div class="dc" id="dimClock"></div><div class="dt" id="dimTxt">monitorizare activă</div><div class="di" id="dimInfo"></div><small>atinge ecranul ca să vezi starea</small></div>
 
 <script>
 // ===== Detector =====
@@ -265,20 +285,22 @@ function today(){const d=new Date();if(d.getHours()<20)d.setDate(d.getDate()-1);
 function fmtT(t){return new Date(t).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
 function fmtDur(ms){const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+' h '+pad(m%60)+' min':m+' min';}
 
+function fmtDurS(ms){const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+'h '+pad(m%60)+'m':m+' min';}
+
 // ===== File =====
 function showTab(t){
   document.querySelectorAll('.page').forEach(function(p){p.classList.toggle('on',p.id==='p-'+t);});
   document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t);});
   if(t==='ist')renderHist();
-  syncWake();if(t==='mon')armDim();
+  syncWake();if(t==='mon'){armDim();renderReady();setLead();}
   window.scrollTo(0,0);
 }
 document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){showTab(b.dataset.t);};});
 
 // ===== Setări =====
 const S={
-  thr:store.get('thr',8),nn:store.get('nn',1),gap:store.get('gap',10),
-  mute:store.get('mute',false),awake:store.get('awake',true),mic:store.get('mic','')
+  thr:store.get('thr',8),nn:store.get('nn',3),gap:store.get('gap',10),
+  mute:store.get('mute',false),awake:store.get('awake',true),delay:store.get('delay',30),esc:store.get('esc',true),mic:store.get('mic','')
 };
 const det=new SnoreDetector({thr:S.thr,minBursts:2});
 function bindRange(id,fmt,onChange){
@@ -289,9 +311,11 @@ function bindRange(id,fmt,onChange){
 bindRange('thr',function(v){return v+' dB';},function(){det.cfg.thr=S.thr;});
 bindRange('nn',function(v){return v;});
 bindRange('gap',function(v){return v+' s';});
+bindRange('delay',function(v){return v?v+' min':'oprit';},function(){renderReady();});
 $('mute').checked=S.mute;$('mute').onchange=function(){S.mute=$('mute').checked;store.set('mute',S.mute);renderNotif();};
 $('banner').onclick=function(){showTab('set');};
-$('awake').checked=S.awake;$('awake').onchange=function(){S.awake=$('awake').checked;store.set('awake',S.awake);syncWake();syncDim();};
+$('awake').checked=S.awake;$('awake').onchange=function(){S.awake=$('awake').checked;store.set('awake',S.awake);syncWake();syncDim();renderReady();};
+$('esc').checked=S.esc;$('esc').onchange=function(){S.esc=$('esc').checked;store.set('esc',S.esc);};
 
 // icon
 (function(){const c=document.createElement('canvas');c.width=c.height=180;const g=c.getContext('2d');g.fillStyle='#0b0f1a';g.fillRect(0,0,180,180);g.fillStyle='#3b6df0';g.beginPath();g.arc(90,90,62,0,7);g.fill();g.fillStyle='#fff';g.font='bold 64px -apple-system,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Zz',90,94);$('icon').href=c.toDataURL('image/png');})();
@@ -308,8 +332,8 @@ function noteSnore(t){
   else{e.push({s:t,e:t,n:1,a:0});if(e.length>200)e.shift();}
 }
 function renderStats(){
-  $('tRun').textContent=fmtDur(stats.runMs);
-  $('tSnore').textContent=fmtDur(stats.snoreMs);
+  $('tRun').textContent=fmtDurS(stats.runMs);
+  $('tSnore').textContent=fmtDurS(stats.snoreMs);
   $('tAlert').textContent=stats.alerts||0;
 }
 
@@ -331,6 +355,18 @@ function hourBars(eps){
   a.forEach(function(v,i){b+='<i'+(v?' class="on"':'')+' style="height:'+(v?Math.max(10,Math.round(100*v/mx)):3)+'%"></i>';if(i%2===0)l+='<span>'+pad((20+i)%24)+'</span>';});
   return '<div class="hrs">'+b+'</div><div class="hrl">'+l+'</div>';
 }
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function getNotes(){try{return JSON.parse(localStorage.getItem('notes')||'{}');}catch(e){return {};}}
+function trendHtml(h,ks){
+  if(ks.length<2)return '';
+  const ds=ks.slice(0,21).reverse();
+  const pc=ds.map(function(d){const x=h[d];return x.runMs?Math.round(100*x.snoreMs/x.runMs):0;});
+  const mx=Math.max.apply(null,pc.concat([10]));
+  const avg=Math.round(pc.reduce(function(a,b){return a+b;},0)/pc.length);
+  return '<div class="night"><div class="nh"><div><div class="nd">Tendință</div><div class="ns">procent de sforăit pe noapte</div></div><div class="np">'+avg+'%<small>medie</small></div></div>'
+    +'<div class="trend">'+pc.map(function(v){return '<i title="'+v+'%" style="height:'+Math.max(4,Math.round(100*v/mx))+'%"></i>';}).join('')+'</div>'
+    +'<div class="trl">'+ds.map(function(d){return '<span>'+d.slice(8)+'</span>';}).join('')+'</div></div>';
+}
 function renderHist(){
   let h={};try{h=JSON.parse(localStorage.getItem('hist2')||'{}');}catch(e){}
   if(stats.runMs>0)h[stats.date]=stats;
@@ -338,15 +374,17 @@ function renderHist(){
   const el=$('hist');
   if(!ks.length){el.innerHTML='<div class="empty"><b>🌙</b>Nicio noapte salvată încă.<br>Pornește monitorizarea seara și dimineața vezi rezultatul aici.</div>';return;}
   let nl={};try{nl=JSON.parse(localStorage.getItem('nlog')||'{}');}catch(e){}
-  el.innerHTML=ks.map(function(d){
-    const x=h[d];const pct=x.runMs?Math.round(100*x.snoreMs/x.runMs):0;const eps=x.eps||[];
+  el.innerHTML=trendHtml(h,ks)+ks.map(function(d){
+    const nt=getNotes();const x=h[d];const pct=x.runMs?Math.round(100*x.snoreMs/x.runMs):0;const eps=x.eps||[];
     const dt=new Date(d+'T12:00:00').toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long'});
     let html='<div class="night" data-d="'+d+'"><div class="nh"><div><div class="nd">Noaptea de '+dt+'</div><div class="ns">'+fmtDur(x.runMs)+' monitorizat</div></div><div class="np">'+pct+'%<small>sforăit</small></div></div>'
       +'<div class="bar"><i style="width:'+Math.min(100,pct)+'%"></i></div>'
       +'<div class="chips"><span>'+eps.length+' episoade</span><span>'+(x.snores||0)+' sforăituri</span><span>'+(x.alerts||0)+' alerte</span></div>';
     if(eps.length)html+='<div style="margin-top:12px">'+hourBars(eps)+'</div>';
+    if(nt[d]&&openNight!==d)html+='<div class="notep">📝 '+escH(nt[d])+'</div>';
     if(openNight===d){
       html+='<div class="eps">'+(eps.length?eps.map(function(p){return '<div class="ep"><b>'+fmtHM(p.s)+' – '+fmtHM(p.e)+'</b><em>'+fmtEp(p.e-p.s)+'</em><small>'+p.n+' sforăituri · '+(p.a||0)+' alerte</small></div>';}).join(''):'<div class="ep"><span>Niciun episod de sforăit.</span></div>')+'</div>';
+      html+='<input class="note" data-d="'+d+'" maxlength="120" placeholder="Notă: alcool, pe spate, răcit…" value="'+escH(nt[d]||'')+'">';
       html+='<button class="lgbtn">'+(openLog?'Ascunde jurnalul':'Arată jurnalul detaliat')+'</button>';
       if(openLog){
         const rows=(nl[d]||[]).slice().reverse().map(function(e){return '<div><time>'+fmtT(e[0])+'</time><span>'+e[1]+'</span></div>';}).join('');
@@ -357,14 +395,15 @@ function renderHist(){
   }).join('');
 }
 $('hist').onclick=function(e){
-  if(e.target.closest('.lg'))return;
+  if(e.target.closest('.lg')||e.target.closest('.note'))return;
   if(e.target.closest('.lgbtn')){openLog=!openLog;renderHist();return;}
-  const n=e.target.closest('.night');if(!n)return;
+  const n=e.target.closest('.night');if(!n||!n.dataset.d)return;
   openNight=openNight===n.dataset.d?null:n.dataset.d;openLog=false;renderHist();
 };
+$('hist').oninput=function(e){const t=e.target;if(!t.classList.contains('note'))return;const n=getNotes();if(t.value.trim())n[t.dataset.d]=t.value;else delete n[t.dataset.d];try{localStorage.setItem('notes',JSON.stringify(n));}catch(x){}};
 $('clearHist').onclick=function(){
   if(!confirm('Ștergi tot istoricul nopților?'))return;
-  try{localStorage.removeItem('hist2');localStorage.removeItem('nlog');}catch(e){}
+  try{localStorage.removeItem('hist2');localStorage.removeItem('nlog');localStorage.removeItem('notes');}catch(e){}
   stats=freshStats();store.set('stats',stats);renderHist();renderStats();
 };
 
@@ -376,7 +415,8 @@ function renderNotif(){
   const p=notifPerm(),st=$('notifState');
   st.textContent={granted:'permise',denied:'blocate în iOS',default:'neactivate',unsupported:'indisponibile'}[p];
   st.className='pill '+(p==='granted'?'ok':p==='default'?'warn':'bad');
-  $('banner').hidden=S.mute||p==='granted';
+  $('banner').hidden=!running||S.mute||p==='granted';
+  $('enNotif').style.display=p==='granted'?'none':'';$('btnRow').style.gridTemplateColumns=p==='granted'?'1fr':'1fr 1fr';renderReady();
 }
 async function localNotify(msg,n){
   if(notifPerm()!=='granted')return false;
@@ -392,8 +432,14 @@ async function localNotify(msg,n){
 async function sendAlert(msg,test){
   if(S.mute&&!test)return false;
   if(!test){if(alerting)return false;alerting=true;lastAlert=Date.now();}
-  const ok=await localNotify(msg,test?1:S.nn);
-  if(ok){if(!test){stats.alerts++;const ep=stats.eps&&stats.eps[stats.eps.length-1];if(ep)ep.a=(ep.a||0)+1;store.set('stats',stats);}log('📳 '+msg);}
+  let n=1;
+  if(!test){
+    const ep0=stats.eps&&stats.eps[stats.eps.length-1];const k=ep0?(ep0.a||0):0;
+    n=S.esc?Math.min(S.nn,k>=4?3:k>=2?2:1):S.nn;
+    msg=k>=4?'Încă sforăi (alerta '+(k+1)+') – întoarce-te.':'Sforăit – schimbă poziția.';
+  }
+  const ok=await localNotify(msg,n);
+  if(ok){if(!test){stats.alerts++;lastAlertShown=Date.now();const ep=stats.eps&&stats.eps[stats.eps.length-1];if(ep)ep.a=(ep.a||0)+1;store.set('stats',stats);}log('📳 '+msg);}
   else if(!test)log('⚠️ Alertă netrimisă (notificările nu sunt activate)');
   if(!test)alerting=false;
   return ok;
@@ -406,10 +452,29 @@ $('testNotif').onclick=async function(){
   const ok=await sendAlert('Test – dacă vezi asta pe ceas, merge.',true);
   if(!ok)alert('Nu s-a trimis. Activează mai întâi notificările (și deschide aplicația de pe ecranul principal).');
 };
-renderNotif();
-
 // ===== Audio =====
 let ctx,stream,analyser,timer,wake,running=false,lastTick=0,lastSave=0,lastUi=0;
+let startAt=0,quietDone=false,lastAlertShown=0;
+function quietLeft(){if(!running||S.delay<=0)return 0;const r=S.delay*60000-(Date.now()-startAt);return r>0?Math.ceil(r/60000):0;}
+function setLead(){
+  $('lead').textContent=running?'Monitorizare din '+fmtHM(startAt)+(lastAlertShown?' · ultima alertă '+fmtHM(lastAlertShown):''):'Pune telefonul la încărcat lângă pat și pornește monitorizarea.';
+  $('chartCard').style.display=running?'':'none';
+  $('cv').style.height=(running&&Date.now()-startAt>900000)?'56px':'96px';
+  $('dimInfo').textContent=(stats.alerts||0)+' alerte'+(lastAlertShown?' · ultima '+fmtHM(lastAlertShown):'');
+}
+function renderReady(){
+  $('ready').style.display=running?'none':'';
+  if(running)return;
+  const p=notifPerm(),r=[];
+  if(S.mute)r.push(['ok','Doar monitorizare, fără alerte']);
+  else if(p==='granted')r.push(['ok','Notificările sunt permise']);
+  else r.push(['warn','Notificările nu sunt activate · atinge ca să le activezi','set']);
+  r.push([S.awake?'ok':'warn',S.awake?'Ecranul rămâne aprins':'Ecranul se poate stinge · microfonul se poate opri']);
+  if(!S.mute)r.push(['ok',S.delay?'Alerte după '+S.delay+' min de la pornire':'Alerte imediat']);
+  r.push(['info','Telefon la încărcat lângă pat']);
+  $('readyList').innerHTML=r.map(function(x){return '<div class="rd '+x[0]+'"'+(x[2]?' data-go="'+x[2]+'"':'')+'><i>'+(x[0]==='ok'?'✓':x[0]==='warn'?'!':'•')+'</i><span>'+x[1]+'</span></div>';}).join('');
+}
+$('ready').onclick=function(e){if(e.target.closest('[data-go]'))showTab('set');};
 const hist=[];const HN=300;
 async function listMics(){
   try{
@@ -452,13 +517,14 @@ async function startAudio(){
     stats.runMs+=dt;if(o.snoring)stats.snoreMs+=dt;
     if(o.burst){
       stats.snores=(stats.snores||0)+1;noteSnore(now);
-      if(now-lastAlert>S.gap*1000)sendAlert('Sforăit – schimbă poziția.');
+      if(quietLeft()===0&&now-lastAlert>S.gap*1000)sendAlert();
     }
+    if(!quietDone&&S.delay>0&&quietLeft()===0){quietDone=true;log('🔔 Alerte active');}
     if(o.event==='start')log('😴 Sforăit continuu');
     if(o.event==='end')log('✔️ Sforăit oprit');
     hist.push([lowDb,o.floor,o.loud]);if(hist.length>HN)hist.shift();
     paint(o,lowDb);
-    if(now-lastUi>1000){lastUi=now;renderStats();}
+    if(now-lastUi>1000){lastUi=now;renderStats();setLead();}
     if(now-lastSave>10000){lastSave=now;store.set('stats',stats);}
   },100);
 }
@@ -501,7 +567,7 @@ function paint(o,lowDb){
   if(o.calibrating)setOrb('cal','Calibrare','stai liniștit câteva secunde · '+lvl);
   else if(o.snoring)setOrb('snore','Sforăi','+'+o.diff.toFixed(0)+' dB peste fundal · '+lvl);
   else if(o.loud)setOrb('noise','Zgomot','+'+o.diff.toFixed(0)+' dB peste fundal');
-  else setOrb('ok','Ascult',(S.mute?'fără alerte · ':'')+lvl);
+  else setOrb('ok','Ascult',(S.mute?'fără alerte · ':quietLeft()?'alerte în '+quietLeft()+' min · ':'')+lvl);
   const c=$('cv'),g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);
   const mn=-100,mx=-20,y=function(v){return h-(Math.max(mn,Math.min(mx,v))-mn)/(mx-mn)*h;};
   g.strokeStyle='#1c2030';g.lineWidth=1;g.beginPath();for(let i=1;i<4;i++){g.moveTo(0,i*h/4);g.lineTo(w,i*h/4);}g.stroke();
@@ -516,12 +582,12 @@ $('dim').onclick=function(){$('dim').style.display='none';armDim();};
 $('orb').onclick=async function(){
   if(!running){
     try{
-      det.reset();hist.length=0;rollNight();
+      det.reset();hist.length=0;rollNight();startAt=Date.now();quietDone=false;
       await startAudio();running=true;
       $('hintGo').textContent='Atinge cercul ca să oprești monitorizarea';
-      log('▶ Pornit');
+      log('▶ Pornit'+(S.delay&&!S.mute?' · alerte după '+S.delay+' min':''));
       showTab('mon');
-      syncWake();syncDim();
+      syncWake();syncDim();renderNotif();
     }catch(e){
       log('❌ '+e.name+': '+e.message);
       alert('Nu pot porni microfonul: '+e.message+'\nVerifică Setări → Safari/aplicație → Microfon.');
@@ -533,7 +599,7 @@ $('orb').onclick=async function(){
     store.set('stats',stats);renderStats();renderHist();
     $('hintGo').textContent='Atinge cercul ca să pornești monitorizarea';
     setOrb('off','Pornește','atinge ca să începi');
-    log('■ Oprit');$('dim').style.display='none';
+    log('■ Oprit');$('dim').style.display='none';setLead();renderReady();renderNotif();
   }
 };
 
@@ -541,8 +607,8 @@ function tickClock(){
   const t=new Date().toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});
   $('clock').textContent=t;$('dimClock').textContent=t;
 }
-tickClock();renderStats();renderHist();
-setInterval(function(){tickClock();if((Date.now()/5000|0)%6===0&&$('p-ist').classList.contains('on'))renderHist();},5000);
+tickClock();renderStats();renderHist();renderNotif();setLead();
+setInterval(function(){tickClock();if((Date.now()/5000|0)%6===0&&$('p-ist').classList.contains('on')&&!(document.activeElement&&document.activeElement.classList.contains('note')))renderHist();},5000);
 if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){log('⚠️ Microfonul cere HTTPS. Deschide aplicația de pe un link https://');}
 </script>
 </body>
