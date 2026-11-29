@@ -179,16 +179,6 @@ details.grp[open] summary::after{transform:rotate(90deg)}
     <div class="hint">iPhone folosește un singur microfon odată. Lista apare după prima pornire.</div>
   </div></div>
 
-  <div class="cap">Avansat</div>
-  <details class="grp">
-    <summary>Rezervă prin ntfy</summary>
-    <div class="item">
-      <div class="hint" style="margin-top:0">Doar dacă notificările din aplicație nu apar cu ecranul aprins. Instalează aplicația ntfy, abonează-te la topicul de mai jos și activează „ntfy" în Garmin Connect.</div>
-      <div class="il" style="margin-top:12px"><span>Trimite și prin ntfy</span><input type="checkbox" class="sw" id="useNtfy"></div>
-      <input type="text" id="topic" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <div class="btns"><button class="btn" id="testAlert">Test ntfy</button><button class="btn" id="newTopic">Topic nou</button></div>
-    </div>
-  </details>
 </section>
 
 </main>
@@ -257,7 +247,6 @@ const store={
     }catch(e){}
   }
 };
-const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(10))).map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 function pad(n){return String(n).padStart(2,'0');}
 // Noaptea = de la 20:00 la 20:00 (ora locală); cheia e data zilei în care a început
 function today(){const d=new Date();if(d.getHours()<20)d.setDate(d.getDate()-1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
@@ -275,11 +264,9 @@ document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function
 
 // ===== Setări =====
 const S={
-  topic:store.get('topic',null)||('sforait-'+rnd()),
-  thr:store.get('thr',6),nn:store.get('nn',10),gap:store.get('gap',10),
-  mute:store.get('mute',false),ntfy:store.get('ntfy',false),mic:store.get('mic','')
+  thr:store.get('thr',8),nn:store.get('nn',10),gap:store.get('gap',10),
+  mute:store.get('mute',false),mic:store.get('mic','')
 };
-store.set('topic',S.topic);
 const det=new SnoreDetector({thr:S.thr,minBursts:2});
 function bindRange(id,fmt,onChange){
   const el=$(id);el.value=S[id];
@@ -290,10 +277,6 @@ bindRange('thr',function(v){return v+' dB';},function(){det.cfg.thr=S.thr;});
 bindRange('nn',function(v){return v;});
 bindRange('gap',function(v){return v+' s';});
 $('mute').checked=S.mute;$('mute').onchange=function(){S.mute=$('mute').checked;store.set('mute',S.mute);renderNotif();};
-$('useNtfy').checked=S.ntfy;$('useNtfy').onchange=function(){S.ntfy=$('useNtfy').checked;store.set('ntfy',S.ntfy);renderNotif();};
-$('topic').value=S.topic;
-$('topic').onchange=function(){S.topic=$('topic').value.trim();store.set('topic',S.topic);};
-$('newTopic').onclick=function(){S.topic='sforait-'+rnd();store.set('topic',S.topic);$('topic').value=S.topic;log('Topic ntfy nou');};
 $('banner').onclick=function(){showTab('set');};
 
 // icon
@@ -355,7 +338,7 @@ function renderNotif(){
   const p=notifPerm(),st=$('notifState');
   st.textContent={granted:'permise',denied:'blocate în iOS',default:'neactivate',unsupported:'indisponibile'}[p];
   st.className='pill '+(p==='granted'?'ok':p==='default'?'warn':'bad');
-  $('banner').hidden=S.mute||p==='granted'||S.ntfy;
+  $('banner').hidden=S.mute||p==='granted';
 }
 async function localNotify(msg,n){
   if(notifPerm()!=='granted')return false;
@@ -368,22 +351,14 @@ async function localNotify(msg,n){
     return true;
   }catch(e){log('Notificare eșuată: '+e.message);return false;}
 }
-async function sendNtfy(msg){
-  try{
-    const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.topic,title:'Sforăit detectat',message:msg,priority:4,tags:['zzz']})});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    return true;
-  }catch(e){log('ntfy eșuat: '+e.message);return false;}
-}
 async function sendAlert(msg,test){
   if(S.mute&&!test)return false;
   if(!test){if(alerting)return false;alerting=true;lastAlert=Date.now();}
   const ok=await localNotify(msg,test?1:S.nn);
-  const ok2=S.ntfy?await sendNtfy(msg):false;
-  if(ok||ok2){if(!test){stats.alerts++;store.set('stats',stats);}log('📳 '+msg);}
+  if(ok){if(!test){stats.alerts++;store.set('stats',stats);}log('📳 '+msg);}
   else if(!test)log('⚠️ Alertă netrimisă (notificările nu sunt activate)');
   if(!test)alerting=false;
-  return ok||ok2;
+  return ok;
 }
 $('enNotif').onclick=async function(){
   if(!('Notification' in window)){alert('Instalează întâi aplicația pe ecranul principal (Share → Add to Home Screen) și deschide-o de acolo.');return;}
@@ -393,7 +368,6 @@ $('testNotif').onclick=async function(){
   const ok=await sendAlert('Test – dacă vezi asta pe ceas, merge.',true);
   if(!ok)alert('Nu s-a trimis. Activează mai întâi notificările (și deschide aplicația de pe ecranul principal).');
 };
-$('testAlert').onclick=function(){sendNtfy('Test ntfy – dacă vezi asta pe ceas, merge.');};
 renderNotif();
 
 // ===== Audio =====
