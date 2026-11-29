@@ -130,6 +130,8 @@ details.grp[open] summary::after{transform:rotate(90deg)}
     <div class="tile"><b id="tAlert">0</b><span>alerte</span></div>
   </div>
 
+  <div class="card" style="margin:14px 0 0"><div class="il"><span>Ține ecranul aprins<br><span class="hint" style="margin:0">Dacă îl oprești, ecranul se poate stinge, iar iPhone oprește microfonul</span></span><input type="checkbox" class="sw" id="awake"></div></div>
+
   <button class="go" id="go">Pornește monitorizarea</button>
 </section>
 
@@ -258,6 +260,7 @@ function showTab(t){
   document.querySelectorAll('.page').forEach(function(p){p.classList.toggle('on',p.id==='p-'+t);});
   document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t);});
   if(t==='ist')renderHist();
+  syncWake();if(t==='mon')armDim();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){showTab(b.dataset.t);};});
@@ -265,7 +268,7 @@ document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function
 // ===== Setări =====
 const S={
   thr:store.get('thr',8),nn:store.get('nn',10),gap:store.get('gap',10),
-  mute:store.get('mute',false),mic:store.get('mic','')
+  mute:store.get('mute',false),awake:store.get('awake',true),mic:store.get('mic','')
 };
 const det=new SnoreDetector({thr:S.thr,minBursts:2});
 function bindRange(id,fmt,onChange){
@@ -278,6 +281,7 @@ bindRange('nn',function(v){return v;});
 bindRange('gap',function(v){return v+' s';});
 $('mute').checked=S.mute;$('mute').onchange=function(){S.mute=$('mute').checked;store.set('mute',S.mute);renderNotif();};
 $('banner').onclick=function(){showTab('set');};
+$('awake').checked=S.awake;$('awake').onchange=function(){S.awake=$('awake').checked;store.set('awake',S.awake);syncWake();syncDim();};
 
 // icon
 (function(){const c=document.createElement('canvas');c.width=c.height=180;const g=c.getContext('2d');g.fillStyle='#0b0f1a';g.fillRect(0,0,180,180);g.fillStyle='#3b6df0';g.beginPath();g.arc(90,90,62,0,7);g.fill();g.fillStyle='#fff';g.font='bold 64px -apple-system,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Zz',90,94);$('icon').href=c.toDataURL('image/png');})();
@@ -430,11 +434,20 @@ async function stopAudio(){
   try{if(ctx)await ctx.close();}catch(e){}
 }
 async function lockScreen(){
-  try{wake=await navigator.wakeLock.request('screen');}
-  catch(e){log('Wake Lock indisponibil – setează Blocare automată pe „Niciodată"');}
+  if(wake)return;
+  try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',function(){wake=null;});}
+  catch(e){wake=null;log('Wake Lock indisponibil – setează Blocare automată pe „Niciodată"');}
 }
+function wantWake(){return (running&&S.awake)||$('p-set').classList.contains('on');}
+function syncWake(){
+  if(wantWake())lockScreen();
+  else if(wake){try{wake.release();}catch(e){}wake=null;}
+}
+function syncDim(){$('dim').style.display=(running&&S.awake)?'flex':'none';}
+let dimT=null;
+function armDim(){clearTimeout(dimT);dimT=setTimeout(function(){if(running&&S.awake&&$('p-mon').classList.contains('on'))$('dim').style.display='flex';},8000);}
 document.addEventListener('visibilitychange',function(){
-  if(running&&document.visibilityState==='visible'){lockScreen();if(ctx&&ctx.state!=='running')ctx.resume().catch(function(){});}
+  if(document.visibilityState==='visible'){syncWake();if(running&&ctx&&ctx.state!=='running')ctx.resume().catch(function(){});}
 });
 
 function setOrb(s,text,sub){
@@ -457,27 +470,23 @@ function paint(o,lowDb){
 }
 
 // ===== Pornire / oprire =====
-$('dim').onclick=function(){
-  $('dim').style.display='none';
-  setTimeout(function(){if(running)$('dim').style.display='flex';},8000);
-};
+$('dim').onclick=function(){$('dim').style.display='none';armDim();};
 $('go').onclick=async function(){
   if(!running){
     try{
       det.reset();hist.length=0;rollNight();
       await startAudio();running=true;
-      await lockScreen();
       $('go').textContent='Oprește monitorizarea';$('go').classList.add('stop');
       log('▶ Pornit');
       showTab('mon');
-      $('dim').style.display='flex';
+      syncWake();syncDim();
     }catch(e){
       log('❌ '+e.name+': '+e.message);
       alert('Nu pot porni microfonul: '+e.message+'\nVerifică Setări → Safari/aplicație → Microfon.');
     }
   }else{
     running=false;await stopAudio();
-    try{if(wake)wake.release();}catch(e){}
+    syncWake();
     store.set('stats',stats);renderStats();renderHist();
     $('go').textContent='Pornește monitorizarea';$('go').classList.remove('stop');
     setOrb('off','Oprit','apasă „Pornește" mai jos');
