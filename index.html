@@ -78,6 +78,9 @@ canvas{width:100%;height:110px;background:#0e1424;border-radius:10px;display:blo
   <input type="range" id="cd" min="1" max="30" step="1">
   <div class="row"><label>Notificări la fiecare alertă</label><span class="val" id="nnV"></span></div>
   <input type="range" id="nn" min="1" max="10" step="1">
+  <div class="row"><label>Alertă la fiecare sforăit</label><input type="checkbox" id="every"></div>
+  <div class="row"><label>Pauză între alerte</label><span class="val" id="gapV"></span></div>
+  <input type="range" id="gap" min="3" max="120" step="1">
 </div>
 
 <div class="card">
@@ -115,9 +118,10 @@ class SnoreDetector{
     }
     if(this.floor===null||(t-this.startT)<15000)return {calibrating:true,floor:this.floor,diff:0,loud:false,event:null};
     const diff=lowDb-this.floor;
-    const loud=diff>this.cfg.thr&&ratio>0.4;
-    const out={calibrating:false,floor:this.floor,diff,loud,event:null};
-    if(loud){this.lastLoud=t;if(!this.inBurst){this.inBurst=true;this.bStart=t;}}
+    const loud=diff>this.cfg.thr&&ratio>0.3;
+    const out={calibrating:false,floor:this.floor,diff,loud,event:null,burst:false};
+    if(loud){this.lastLoud=t;if(!this.inBurst){this.inBurst=true;this.bStart=t;this.bFlag=false;}
+      if(!this.bFlag&&t-this.bStart>=300){this.bFlag=true;out.burst=true;}}
     else if(this.inBurst&&t-this.lastLoud>300){
       this.inBurst=false;const dur=this.lastLoud-this.bStart;
       if(dur>=200&&dur<=4500){this.bursts.push(this.bStart);this.lastBurstEnd=this.lastLoud;}
@@ -139,7 +143,8 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(10))).map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 if(!store.get('v2',false)){try{localStorage.removeItem('thr');localStorage.removeItem('minB');}catch(e){}store.set('v2',true);}
-const S={topic:store.get('topic',null)||('sforait-'+rnd()),thr:store.get('thr',8),minB:store.get('minB',2),cd:store.get('cd',5),mic:store.get('mic',''),ntfy:store.get('ntfy',false),nn:store.get('nn',10)};
+if(!store.get('v3',false)){try{localStorage.removeItem('thr');}catch(e){}store.set('v3',true);}
+const S={topic:store.get('topic',null)||('sforait-'+rnd()),thr:store.get('thr',6),minB:store.get('minB',2),cd:store.get('cd',5),mic:store.get('mic',''),ntfy:store.get('ntfy',false),nn:store.get('nn',10),every:store.get('every',true),gap:store.get('gap',10)};
 store.set('topic',S.topic);
 
 // icon
@@ -147,7 +152,7 @@ store.set('topic',S.topic);
 
 function bindRange(id,key,fmt){const el=$(id);el.value=S[key];const up=()=>{$(id+'V').textContent=fmt(S[key])};up();el.oninput=()=>{S[key]=+el.value;store.set(key,S[key]);up();det.cfg.thr=S.thr;det.cfg.minBursts=S.minB;};}
 const det=new SnoreDetector({thr:S.thr,minBursts:S.minB});
-bindRange('thr','thr',v=>v+' dB');bindRange('minB','minB',v=>v);bindRange('cd','cd',v=>v+' min');bindRange('nn','nn',v=>v);
+bindRange('thr','thr',v=>v+' dB');bindRange('minB','minB',v=>v);bindRange('cd','cd',v=>v+' min');bindRange('nn','nn',v=>v);bindRange('gap','gap',v=>v+' s');$('every').checked=S.every;$('every').onchange=()=>{S.every=$('every').checked;store.set('every',S.every);};
 $('topic').value=S.topic;$('topic').onchange=()=>{S.topic=$('topic').value.trim();store.set('topic',S.topic)};
 $('newTopic').onclick=()=>{S.topic='sforait-'+rnd();store.set('topic',S.topic);$('topic').value=S.topic;log('Topic nou – abonează-te din nou în ntfy');};
 
@@ -244,9 +249,10 @@ async function startAudio(){
     const o=det.push(now,lowDb,ratio);
     stats.runMs+=dt;if(o.snoring)stats.snoreMs+=dt;
     hist.push([lowDb,o.floor,o.loud]);if(hist.length>HN)hist.shift();
-    if(o.event==='start'){stats.episodes++;log('😴 Sforăit detectat');if(now-lastAlert>S.cd*60000)sendAlert('Ai început să sforăi. Schimbă poziția.');}
+    if(o.event==='start'){stats.episodes++;log('😴 Sforăit detectat');if(!S.every&&now-lastAlert>S.cd*60000)sendAlert('Ai început să sforăi. Schimbă poziția.');}
     if(o.event==='end'){log('✔️ Sforăit oprit');}
-    if(o.snoring&&now-lastAlert>S.cd*60000&&!o.event)sendAlert('Încă sforăi.');
+    if(!S.every&&o.snoring&&now-lastAlert>S.cd*60000&&!o.event)sendAlert('Încă sforăi.');
+    if(S.every&&o.burst&&now-lastAlert>S.gap*1000)sendAlert('Sforăit detectat – schimbă poziția.');
     paint(o,lowDb);
     if((now/1000|0)%10===0)store.set('stats',stats);
   },100);
