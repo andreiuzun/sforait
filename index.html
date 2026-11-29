@@ -173,7 +173,7 @@ function log(m){logs.push([Date.now(),m]);if(logs.length>300)logs.shift();store.
 function renderLog(){$('log').innerHTML=logs.slice().reverse().map(([t,m])=>`${fmtT(t)} · ${m}`).join('<br>')||'–';}
 $('clearLog').onclick=()=>{logs=[];store.set('log',logs);renderLog();};
 let stats=store.get('stats',{date:'',snoreMs:0,episodes:0,alerts:0,runMs:0});
-function today(){const d=new Date();if(d.getHours()<12)d.setDate(d.getDate()-1);return d.toISOString().slice(0,10);}
+function today(){const d=new Date();if(d.getHours()<20)d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function renderSum(){
   if(stats.date!==today())stats={date:today(),snoreMs:0,episodes:0,alerts:0,runMs:0};
   $('sumDate').textContent='noaptea '+stats.date;
